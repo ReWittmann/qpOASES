@@ -121,80 +121,61 @@ endif("${isSystemDir}" STREQUAL "-1")
 ############################################################
 INCLUDE_DIRECTORIES(${PROJECT_SOURCE_DIR}/include)
 # compile qpOASES libraries
-FILE(GLOB SRC src/*.cpp)
+
+
+# compile qpOASES with standard options
+FILE(GLOB SRC ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
 
 # library
-ADD_LIBRARY(qpOASES ${SRC})
+ADD_LIBRARY(qpOASES SHARED ${SRC})
+
 INSTALL(TARGETS qpOASES
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
   ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
 SET_TARGET_PROPERTIES(
     qpOASES
     PROPERTIES
     SOVERSION ${PACKAGE_SO_VERSION}
     )
 
-# headers
-INSTALL(FILES include/qpOASES.hpp
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
+INSTALL(TARGETS qpOASES
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    PUBLIC_HEADER
+      DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+      )
+
+
+# compile qpOASES with MUMPS
+FILE(GLOB SRC_MUMPS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
+list(REMOVE_ITEM SRC_MUMPS ${CMAKE_CURRENT_SOURCE_DIR}/src/LAPACKReplacement.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/BLASReplacement.cpp)
+
+# library
+ADD_LIBRARY(qpOASES_MUMPS SHARED ${SRC_MUMPS})
+
+target_include_directories(qpOASES_MUMPS PUBLIC ${MUMPS_INCLUDE_DIR} ${MUMPS_INCLUDE_DIR}/libseq)
+target_compile_options(qpOASES_MUMPS PUBLIC -DSOLVER_MUMPS -DUSE_MPI_H)
+target_link_libraries(qpOASES_MUMPS PUBLIC ${LAPACK_LIBRARIES} ${MUMPS_LIBRARIES} ${MUMPS_COMMON_LIBRARY} ${MUMPS_PORD_LIBRARY} ${MUMPS_MPISEQ_LIBRARY})
+
+INSTALL(TARGETS qpOASES_MUMPS
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  PUBLIC_HEADER
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
+SET_TARGET_PROPERTIES(
+    qpOASES_MUMPS
+    PROPERTIES
+    SOVERSION ${PACKAGE_SO_VERSION}
+    )
+
+# headers /usr/lib/gcc/x86_64-linux-gnu/11/
+INSTALL(FILES include/qpOASES.hpp
+  DESTINATION include)
 INSTALL(DIRECTORY include/qpOASES
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  DESTINATION include
   FILES_MATCHING PATTERN "*.hpp"
   PATTERN "*.ipp"
   PATTERN ".svn" EXCLUDE)
-
-############################################################
-######################### Package Config ###################
-############################################################
-
-include(CMakePackageConfigHelpers)
-set(INCLUDE_INSTALL_DIR ${CMAKE_INSTALL_INCLUDEDIR})
-set(LIB_INSTALL_DIR ${CMAKE_INSTALL_LIBDIR})
-configure_package_config_file(qpOASESConfig.cmake.in
-  ${CMAKE_CURRENT_BINARY_DIR}/qpOASESConfig.cmake
-  INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/qpOASES
-  PATH_VARS INCLUDE_INSTALL_DIR LIB_INSTALL_DIR
-  NO_CHECK_REQUIRED_COMPONENTS_MACRO)
-
-write_basic_package_version_file(
-    ${CMAKE_CURRENT_BINARY_DIR}/qpOASESConfigVersion.cmake
-    VERSION ${PACKAGE_VERSION}
-    COMPATIBILITY SameMajorVersion)
-
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/qpOASESConfig.cmake
-    ${CMAKE_CURRENT_BINARY_DIR}/qpOASESConfigVersion.cmake
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/qpOASES
-    COMPONENT qpOASES)
-
-############################################################
-######################### examples #########################
-############################################################
-
-if (QPOASES_BUILD_EXAMPLES)
-    # compile qpOASES examples
-    SET(EXAMPLE_NAMES
-        example1
-        example1a
-        example1b
-        example2
-        example3
-        example3b
-        example4
-        example5
-        exampleLP
-        qrecipe
-        qrecipeSchur
-    )
-
-    FOREACH(ELEMENT ${EXAMPLE_NAMES})
-        ADD_EXECUTABLE(${ELEMENT} examples/${ELEMENT}.cpp)
-        TARGET_LINK_LIBRARIES(${ELEMENT} qpOASES)
-    ENDFOREACH(ELEMENT ${EXAMPLE_NAMES})
-endif(QPOASES_BUILD_EXAMPLES)
-
-##
-##   end of file
-##
