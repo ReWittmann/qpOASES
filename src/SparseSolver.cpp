@@ -60,6 +60,7 @@
 	#define MUMPS_STRUC_C DMUMPS_STRUC_C
 	#define mumps_c dmumps_c
 
+        #include <stdlib.h>
 #endif /* SOLVER_MUMPS */
 
 BEGIN_NAMESPACE_QPOASES
@@ -1520,11 +1521,17 @@ int_t MumpsSparseSolver::getRank(){
 /*
  *	g e t Z e r o P i v o t s
  */
+ 
+int comp_func(const void *a, const void *b) {
+	return *static_cast<int_t*>(a) < static_cast<int_t*>(b) ? -1 : *static_cast<int_t*>(a) > static_cast<int_t*>(b) ? 1 : 0;
+}
+
 returnValue MumpsSparseSolver::getZeroPivots( int_t *&zeroPivots ){
 	MUMPS_STRUC_C* mumps_data = static_cast<MUMPS_STRUC_C*>(mumps_ptr_);
 	for (int i = 0; i < mumps_data->infog[28-1]; i++){
 		zeroPivots[i] = mumps_data->pivnul_list[i] - 1;
 	}
+	qsort(zeroPivots, mumps_data->infog[28-1], sizeof(int_t), comp_func);
 	return SUCCESSFUL_RETURN;
 }
 
