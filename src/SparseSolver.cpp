@@ -1523,7 +1523,7 @@ int_t MumpsSparseSolver::getRank(){
  */
 
 int comp_func(const void *a, const void *b) {
-	return *static_cast<const int_t*>(a) < static_cast<const int_t*>(b) ? -1 : *static_cast<const int_t*>(a) > static_cast<const int_t*>(b) ? 1 : 0;
+	return *static_cast<const int_t*>(a) < *static_cast<const int_t*>(b) ? -1 : *static_cast<const int_t*>(a) > *static_cast<const int_t*>(b) ? 1 : 0;
 }
 
 returnValue MumpsSparseSolver::getZeroPivots( int_t *&zeroPivots ){
